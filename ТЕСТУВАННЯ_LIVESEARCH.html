@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧪 Тестування LiveSearch</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #e50914;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+        .subtitle {
+            text-align: center;
+            color: #b3b3b3;
+            margin-bottom: 40px;
+        }
+        .demo-section {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .demo-section h2 {
+            color: #46d369;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+        .search-demo {
+            position: relative;
+            margin: 20px 0;
+        }
+        .search-input {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 1.2rem;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid #555;
+            border-radius: 50px;
+            color: white;
+            outline: none;
+            transition: all 0.3s;
+        }
+        .search-input:focus {
+            border-color: #e50914;
+            box-shadow: 0 0 0 4px rgba(229, 9, 20, 0.2);
+        }
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            text-align: center;
+        }
+        .status.idle {
+            background: rgba(128, 128, 128, 0.2);
+            color: #b3b3b3;
+        }
+        .status.typing {
+            background: rgba(245, 166, 35, 0.2);
+            color: #fcd34d;
+        }
+        .status.searching {
+            background: rgba(99, 102, 241, 0.2);
+            color: #a5b4fc;
+        }
+        .status.found {
+            background: rgba(70, 211, 105, 0.2);
+            color: #46d369;
+        }
+        .timer {
+            text-align: center;
+            font-size: 3rem;
+            color: #e50914;
+            font-weight: bold;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+        }
+        .log {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.8;
+        }
+        .log-entry {
+            margin: 5px 0;
+            padding: 5px 10px;
+            border-left: 3px solid #555;
+        }
+        .log-entry.type {
+            border-left-color: #fcd34d;
+            color: #fcd34d;
+        }
+        .log-entry.search {
+            border-left-color: #a5b4fc;
+            color: #a5b4fc;
+        }
+        .log-entry.result {
+            border-left-color: #46d369;
+            color: #46d369;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .stat-card {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            border: 2px solid #555;
+        }
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #e50914;
+            display: block;
+            margin-bottom: 10px;
+        }
+        .stat-label {
+            color: #b3b3b3;
+            font-size: 0.9rem;
+        }
+        .btn {
+            padding: 12px 24px;
+            background: #e50914;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+        .btn:hover {
+            background: #b20710;
+            transform: translateY(-2px);
+        }
+        .btn-secondary {
+            background: #46d369;
+        }
+        .btn-secondary:hover {
+            background: #38a855;
+        }
+        .example-queries {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .query-tag {
+            padding: 8px 16px;
+            background: rgba(229, 9, 20, 0.2);
+            border: 1px solid #e50914;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+        .query-tag:hover {
+            background: #e50914;
+            transform: translateY(-2px);
+        }
+        .info-box {
+            background: rgba(70, 211, 105, 0.1);
+            border: 1px solid #46d369;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            line-height: 1.8;
+        }
+        .warning-box {
+            background: rgba(245, 166, 35, 0.1);
+            border: 1px solid #f5a623;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            line-height: 1.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Тестування LiveSearch</h1>
+        <p class="subtitle">Інтерактивна демонстрація живого пошуку</p>
+
+        <!-- Demo 1: Basic LiveSearch -->
+        <div class="demo-section">
+            <h2>🔍 Демо 1: Базовий LiveSearch</h2>
+            <p>Введіть текст і спостерігайте як працює затримка (debouncing):</p>
+            
+            <div class="search-demo">
+                <input 
+                    type="text" 
+                    id="demoSearch1" 
+                    class="search-input"
+                    placeholder="Почніть вводити... (наприклад: Matrix)"
+                >
+            </div>
+
+            <div class="timer" id="timer1">0.0</div>
+            <div class="status idle" id="status1">⏸️ Очікування введення</div>
+
+            <div class="info-box">
+                💡 <strong>Як працює:</strong> Після припинення введення чекає 0.5 секунди, потім виконує "пошук"
+            </div>
+        </div>
+
+        <!-- Demo 2: Statistics -->
+        <div class="demo-section">
+            <h2>📊 Статистика</h2>
+            <div class="stats">
+                <div class="stat-card">
+                    <span class="stat-number" id="typingCount">0</span>
+                    <span class="stat-label">Введено символів</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" id="searchCount">0</span>
+                    <span class="stat-label">"Запитів" виконано</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" id="savedRequests">0</span>
+                    <span class="stat-label">Запитів заощаджено</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" id="avgTime">0</span>
+                    <span class="stat-label">Середня затримка (мс)</span>
+                </div>
+            </div>
+
+            <div class="warning-box">
+                ⚠️ <strong>Без debouncing:</strong> Кожен символ = окремий запит (марнування ресурсів)<br>
+                ✅ <strong>З debouncing:</strong> Лише один запит після завершення введення
+            </div>
+        </div>
+
+        <!-- Demo 3: Live Log -->
+        <div class="demo-section">
+            <h2>📝 Лог подій (в реальному часі)</h2>
+            <button class="btn btn-secondary" onclick="clearLog()">🗑️ Очистити лог</button>
+            <div class="log" id="eventLog">
+                <div class="log-entry">Лог порожній. Почніть вводити текст у поле вище...</div>
+            </div>
+        </div>
+
+        <!-- Demo 4: Examples -->
+        <div class="demo-section">
+            <h2>🎬 Швидкі тести</h2>
+            <p>Натисніть на приклад для автоматичного введення:</p>
+            <div class="example-queries">
+                <button class="query-tag" onclick="testQuery('Matrix')">Matrix</button>
+                <button class="query-tag" onclick="testQuery('Avatar')">Avatar</button>
+                <button class="query-tag" onclick="testQuery('Inception')">Inception</button>
+                <button class="query-tag" onclick="testQuery('Titanic')">Titanic</button>
+                <button class="query-tag" onclick="testQuery('The Dark Knight')">The Dark Knight</button>
+            </div>
+
+            <button class="btn" onclick="simulateTyping()">⌨️ Симуляція повільного введення</button>
+            <button class="btn" onclick="simulateFastTyping()">⚡ Симуляція швидкого введення</button>
+        </div>
+
+        <!-- Instructions -->
+        <div class="demo-section">
+            <h2>📖 Інструкції</h2>
+            <ol style="line-height: 2; padding-left: 25px;">
+                <li><strong>Введіть текст</strong> у поле пошуку вгорі</li>
+                <li><strong>Спостерігайте</strong> за таймером (відлік 0.5 секунди)</li>
+                <li><strong>Дивіться статистику</strong> - скільки запитів заощаджено</li>
+                <li><strong>Перевірте лог</strong> - всі події записуються</li>
+                <li><strong>Спробуйте швидкі тести</strong> для автоматичної демонстрації</li>
+            </ol>
+
+            <div class="info-box" style="margin-top: 20px;">
+                ✅ <strong>Готово до використання:</strong> Ця ж технологія вже працює в index.html!<br>
+                Відкрийте головну сторінку та спробуйте справжній пошук фільмів!
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let searchTimeout = null;
+        let typingCount = 0;
+        let searchCount = 0;
+        let startTime = null;
+        let timerInterval = null;
+        let searchTimes = [];
+
+        const demoSearch = document.getElementById('demoSearch1');
+        const timer = document.getElementById('timer1');
+        const status = document.getElementById('status1');
+        const eventLog = document.getElementById('eventLog');
+
+        // Event listener for live search
+        demoSearch.addEventListener('input', function(e) {
+            const query = e.target.value.trim();
+            
+            // Clear previous timeout
+            clearTimeout(searchTimeout);
+            clearInterval(timerInterval);
+            
+            typingCount++;
+            updateStats();
+            
+            if (!query) {
+                status.className = 'status idle';
+                status.textContent = '⏸️ Очікування введення';
+                timer.textContent = '0.0';
+                addLogEntry('Поле очищено', 'type');
+                return;
+            }
+
+            // Show typing status
+            status.className = 'status typing';
+            status.textContent = '⌨️ Ввожу... (чекаю 0.5 сек)';
+            addLogEntry(`Введено: "${query}"`, 'type');
+            
+            // Start countdown
+            startTime = Date.now();
+            timer.textContent = '0.0';
+            
+            timerInterval = setInterval(() => {
+                const elapsed = (Date.now() - startTime) / 1000;
+                timer.textContent = elapsed.toFixed(1);
+            }, 50);
+
+            // Debounced search
+            searchTimeout = setTimeout(() => {
+                clearInterval(timerInterval);
+                timer.textContent = '0.5';
+                performDemoSearch(query);
+            }, 500);
+        });
+
+        function performDemoSearch(query) {
+            searchCount++;
+            const savedRequests = typingCount - searchCount;
+            
+            status.className = 'status searching';
+            status.textContent = '🔍 Виконую пошук...';
+            addLogEntry(`Пошук для: "${query}"`, 'search');
+            
+            // Simulate API call
+            setTimeout(() => {
+                status.className = 'status found';
+                status.textContent = `✅ Знайдено результати для "${query}"`;
+                addLogEntry(`✅ Результати отримано! (${Math.floor(Math.random() * 50) + 10} фільмів)`, 'result');
+                
+                const searchTime = 500;
+                searchTimes.push(searchTime);
+                updateStats();
+                
+                // Reset timer after 2 seconds
+                setTimeout(() => {
+                    if (demoSearch.value.trim() === query) {
+                        status.className = 'status idle';
+                        status.textContent = '✅ Готово';
+                    }
+                }, 2000);
+            }, 300);
+        }
+
+        function updateStats() {
+            document.getElementById('typingCount').textContent = typingCount;
+            document.getElementById('searchCount').textContent = searchCount;
+            document.getElementById('savedRequests').textContent = Math.max(0, typingCount - searchCount);
+            
+            const avgTime = searchTimes.length > 0 
+                ? Math.round(searchTimes.reduce((a, b) => a + b, 0) / searchTimes.length)
+                : 0;
+            document.getElementById('avgTime').textContent = avgTime;
+        }
+
+        function addLogEntry(text, type = 'type') {
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry ${type}`;
+            const time = new Date().toLocaleTimeString('uk-UA');
+            logEntry.textContent = `[${time}] ${text}`;
+            
+            if (eventLog.children.length === 1 && eventLog.children[0].textContent.includes('порожній')) {
+                eventLog.innerHTML = '';
+            }
+            
+            eventLog.insertBefore(logEntry, eventLog.firstChild);
+            
+            // Limit to 50 entries
+            while (eventLog.children.length > 50) {
+                eventLog.removeChild(eventLog.lastChild);
+            }
+        }
+
+        function clearLog() {
+            eventLog.innerHTML = '<div class="log-entry">Лог очищено. Почніть вводити текст...</div>';
+        }
+
+        function testQuery(query) {
+            demoSearch.value = query;
+            demoSearch.focus();
+            const event = new Event('input', { bubbles: true });
+            demoSearch.dispatchEvent(event);
+            addLogEntry(`Тест запущено: "${query}"`, 'search');
+        }
+
+        async function simulateTyping() {
+            const text = 'Matrix';
+            demoSearch.value = '';
+            demoSearch.focus();
+            
+            for (let i = 0; i < text.length; i++) {
+                await new Promise(resolve => setTimeout(resolve, 300));
+                demoSearch.value = text.substring(0, i + 1);
+                const event = new Event('input', { bubbles: true });
+                demoSearch.dispatchEvent(event);
+            }
+        }
+
+        async function simulateFastTyping() {
+            const text = 'Inception';
+            demoSearch.value = '';
+            demoSearch.focus();
+            
+            for (let i = 0; i < text.length; i++) {
+                await new Promise(resolve => setTimeout(resolve, 50));
+                demoSearch.value = text.substring(0, i + 1);
+                const event = new Event('input', { bubbles: true });
+                demoSearch.dispatchEvent(event);
+            }
+        }
+
+        // Initial log entry
+        addLogEntry('Система готова до тестування!', 'result');
+    </script>
+</body>
+</html>
+
